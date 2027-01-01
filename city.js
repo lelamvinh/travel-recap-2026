@@ -1,0 +1,70 @@
+// city.js: street map of one city, routes along real streets, and the in-town recap film.
+const City=(()=>{
+const LIST={hcm:'TP. Hồ Chí Minh',hn:'Hà Nội',dn:'Đà Nẵng',hp:'Hải Phòng',ct:'Cần Thơ',hue:'Huế',bl:'Bạc Liêu',bg:'Bắc Giang',bn:'Bắc Ninh',bh:'Biên Hòa',bmt:'Buôn Ma Thuột',cm:'Cà Mau',cl:'Cao Lãnh',dl:'Đà Lạt',dhoi:'Đồng Hới',ht:'Hà Tĩnh',hl:'Hạ Long',hd:'Hải Dương',hy:'Hưng Yên',kt:'Kon Tum',lc:'Lào Cai',lx:'Long Xuyên',mt:'Mỹ Tho',nd:'Nam Định',nt:'Nha Trang',nb:'Ninh Bình',pt:'Phan Thiết',plk:'Pleiku',qng:'Quảng Ngãi',qn:'Quy Nhơn',rg:'Rạch Giá',sl:'Sơn La',tk:'Tam Kỳ',ta:'Tân An',tb:'Thái Bình',tn:'Thái Nguyên',th:'Thanh Hóa',bd:'Thủ Dầu Một',tv:'Trà Vinh',tq:'Tuyên Quang',th2:'Tuy Hòa',qnh:'Uông Bí - Đông Triều',vtri:'Việt Trì',vinh:'Vinh',vl:'Vĩnh Long',vt:'Vũng Tàu',vy:'Vĩnh Yên - Phúc Yên'};
+// province (after the 2025 merger) that each map belongs to
+const PROV={"hcm":"TP. Hồ Chí Minh","hn":"Hà Nội","dn":"Đà Nẵng","hp":"Hải Phòng","ct":"Cần Thơ","hue":"Huế","nt":"Khánh Hòa","dl":"Lâm Đồng","qn":"Gia Lai","vinh":"Nghệ An","bh":"Đồng Nai","bd":"TP. Hồ Chí Minh","vt":"TP. Hồ Chí Minh","hl":"Quảng Ninh","tn":"Thái Nguyên","bmt":"Đắk Lắk","th":"Thanh Hóa","nd":"Ninh Bình","bn":"Bắc Ninh","hd":"Hải Phòng","tv":"Vĩnh Long","lx":"An Giang","cl":"Đồng Tháp","vl":"Vĩnh Long","mt":"Đồng Tháp","rg":"An Giang","bl":"Cà Mau","cm":"Cà Mau","ta":"Tây Ninh","pt":"Lâm Đồng","th2":"Đắk Lắk","qng":"Quảng Ngãi","tk":"Đà Nẵng","plk":"Gia Lai","kt":"Quảng Ngãi","dhoi":"Quảng Trị","ht":"Hà Tĩnh","nb":"Ninh Bình","tb":"Hưng Yên","hy":"Hưng Yên","vtri":"Phú Thọ","vy":"Phú Thọ","bg":"Bắc Ninh","tq":"Tuyên Quang","sl":"Sơn La","lc":"Lào Cai","qnh":"Quảng Ninh"};
+const FONT='"Be Vietnam Pro",system-ui,sans-serif',HOT='#ff5468',UNIT=.00111195; // one map unit in km
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,step=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},hyp=Math.hypot,nf=n=>Math.round(n).toLocaleString('vi-VN'),n1=n=>n.toLocaleString('vi-VN',{maximumFractionDigits:n<10?1:0});
+const maps={};
+const get=id=>maps[id]??=fetch('c/'+id+'.json').then(r=>{if(!r.ok)throw Error(id);return r.json()}).then(prepare).catch(e=>{delete maps[id];throw e});
+function prepare(d){const[b0,b1,,b3]=d.box,k=Math.cos((b1+b3)/2*Math.PI/180),top=(b3-b1)*1e5,m={...d,k,top,w:(d.box[2]-b0)*1e5*k,h:top,edges:[],adj:[],cache:{}};
+ m.xy=p=>[(p.lon-b0)*1e5*k,(b3-p.lat)*1e5];m.ll=([x,y])=>({lat:b3-y/1e5,lon:b0+x/1e5/k});
+ const line=(f,i)=>{let x=f[i],y=f[i+1];const P=[[x*k,top-y]];for(i+=2;i<f.length;i+=2)P.push([(x+=f[i])*k,top-(y+=f[i+1])]);return P};
+ m.sea=new Path2D();for(const poly of d.water)for(const r of poly){line(r,0).forEach(([x,y],i)=>i?m.sea.lineTo(x,y):m.sea.moveTo(x,y));m.sea.closePath()}
+ m.ways=[0,1,2,3].map(()=>new Path2D());
+ const cost=[.9,1,1.12,1.4];
+ for(const f of d.roads){const P=line(f,3),e={a:f[1],z:f[2],P,len:0,c:cost[f[0]]};P.forEach(([x,y],i)=>{i?m.ways[f[0]].lineTo(x,y):m.ways[f[0]].moveTo(x,y);if(i)e.len+=hyp(x-P[i-1][0],y-P[i-1][1])});const n=m.edges.push(e)-1;(m.adj[e.a]??=[]).push(n);(m.adj[e.z]??=[]).push(n)}
+ m.wards=d.wards.map(([prov,name,lat,lon,r])=>({prov,name,lat,lon,P:line(r,0)}));delete m.roads;delete m.water;return m}
+// ward whose boundary holds a point
+function ward(m,p){if(p.lat==null)return null;const[x,y]=m.xy(p);let best=null;for(const w of m.wards){if(w.lat==p.lat&&w.lon==p.lon)return w;let c=false;const P=w.P;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>y)!=(P[j][1]>y)&&x<(P[j][0]-P[i][0])*(y-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;if(c)best??=w}return best}
+function near(m,p){let best=1e18,r=null;m.edges.forEach((e,n)=>e.P.forEach((q,i)=>{const d=(q[0]-p[0])**2+(q[1]-p[1])**2;if(d<best){best=d;r={n,i}}}));
+ const e=m.edges[r.n];return{...r,toA:e.P.slice(0,r.i+1).reverse(),toZ:e.P.slice(r.i)}}
+const length=P=>P.reduce((s,p,i)=>i?s+hyp(p[0]-P[i-1][0],p[1]-P[i-1][1]):0,0);
+// shortest way along the streets, lightly preferring larger ones
+function route(m,A,B){const key=[A.lat,A.lon,B.lat,B.lon].join();if(m.cache[key])return m.cache[key];
+ const a=m.xy(A),b=m.xy(B),s=near(m,a),t=near(m,b);let P=null;
+ if(s.n==t.n){const Q=m.edges[s.n].P;P=s.i<=t.i?Q.slice(s.i,t.i+1):Q.slice(t.i,s.i+1).reverse()}
+ else{const D=new Map(),from=new Map(),H=[],es=m.edges[s.n],et=m.edges[t.n],goal={};
+  const push=(v,d)=>{H.push([d,v]);let i=H.length-1;while(i){const j=i-1>>1;if(H[j][0]<=H[i][0])break;[H[i],H[j]]=[H[j],H[i]];i=j}},pop=()=>{const r=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){let j=2*i+1;if(j>=H.length)break;if(j+1<H.length&&H[j+1][0]<H[j][0])j++;if(H[i][0]<=H[j][0])break;[H[i],H[j]]=[H[j],H[i]];i=j}}return r};
+  const relax=(v,d,f)=>{if(d<(D.get(v)??1e18)){D.set(v,d);from.set(v,f);push(v,d)}};
+  relax(es.a,length(s.toA)*es.c,{P:s.toA});relax(es.z,length(s.toZ)*es.c,{P:s.toZ});goal[et.a]=t.toA;if(!goal[et.z]||length(t.toZ)<length(goal[et.z]))goal[et.z]=t.toZ;
+  let best=1e18,end=null;while(H.length){const[d,v]=pop();if(d>D.get(v))continue;if(d>=best)break;if(goal[v]){const g=d+length(goal[v])*et.c;if(g<best){best=g;end=v}}for(const n of m.adj[v]){const e=m.edges[n],o=e.a==v?e.z:e.a;relax(o,d+e.len*e.c,{v,n})}}
+  if(end!=null){const parts=[goal[end].slice().reverse()];let v=end,f;while((f=from.get(v)).v!=null){const e=m.edges[f.n];parts.unshift(e.z==v?e.P:e.P.slice().reverse());v=f.v}parts.unshift(f.P);P=parts.flat()}}
+ P=[a,...(P||[]),b];const cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+hyp(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return m.cache[key]={P,cum,km:cum[cum.length-1]*UNIT}}
+function fit(P,tall,padX=.66,padY=.4){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[x,y]of P){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}const asp=tall?16/9:9/16;return{x:(x0+x1)/2,y:(y0+y1)/2,w:Math.max(900,(x1-x0)/padX,(y1-y0)/padY/asp)}}
+function build(m,c,speed,tall){const H=c.home,ok=c.places.filter(p=>p.lat!=null&&p.times>0),legs=[];
+ if(H.lat!=null)for(const p of ok)legs.push({p,r:route(m,H,p),km:0});
+ const h=H.lat!=null?m.xy(H):[m.w/2,m.h/2],shown=c.hide&&H.lat!=null?m.xy({lat:Math.round(H.lat*100)/100,lon:Math.round(H.lon*100)/100}):h,top=Math.max(1,...legs.map(l=>l.p.times));
+ const k=speed*Math.min(1,26/Math.max(1,legs.length*3.1));let t=2.4,sum=0;
+ for(const l of legs){let P=l.r.P;if(c.hide){const i=P.findIndex(q=>hyp(q[0]-h[0],q[1]-h[1])>540);P=[shown,...(i<0?[P[P.length-1]]:P.slice(i))]}
+  l.P=P;l.cum=[0];for(let i=1;i<P.length;i++)l.cum.push(l.cum[i-1]+hyp(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));l.to=P[P.length-1];
+  l.km=l.r.km*2*l.p.times;l.sum0=sum;sum+=l.km;l.wide=7+11*Math.sqrt(l.p.times/top);l.cam=fit(P,tall);l.t0=t;l.t1=t+.65*k;l.t2=l.t1+(1+Math.min(1,l.r.km/12)*.6)*k;t=l.t3=l.t2+.95*k}
+ const all=fit([shown,...legs.flatMap(l=>l.P)],tall,.7,tall?.42:.46);if(!legs.length)all.w=Math.max(all.w,9000);if(tall)all.y+=all.w*.17;else all.y+=all.w*.06;
+ return{m,c,legs,home:shown,all,total:sum,end:t,dur:t+5,draw,most:legs.reduce((a,l)=>!a||l.p.times>a.p.times?l:a,null),trips:legs.reduce((s,l)=>s+l.p.times,0)}}
+const blend=(a,b,u)=>{const e=ease(clamp(u,0,1)),d=hyp(a.x-b.x,a.y-b.y),w=Math.exp(mix(Math.log(a.w),Math.log(b.w),e));return{x:mix(a.x,b.x,e),y:mix(a.y,b.y,e),w:w+Math.max(0,d*1.1-Math.max(a.w,b.w)*.5)*Math.sin(Math.PI*e)}};
+function camera(f,t){const wide={...f.all,w:f.all.w*1.7};if(t<2.4||!f.legs.length)return blend(wide,f.all,t/2.4);if(t>=f.end)return blend(f.legs[f.legs.length-1].cam,f.all,(t-f.end)/1.3);
+ const i=f.legs.findIndex(l=>t<l.t3),l=f.legs[i],c=blend(i?f.legs[i-1].cam:f.all,l.cam,(t-l.t0)/(l.t1-l.t0));return c}
+function ground(x,m,c){const W=x.canvas.width,H=x.canvas.height,s=W/c.w,S=Math.min(W,H)/1080;x.setTransform(1,0,0,1,0,0);x.fillStyle='#0f2024';x.fillRect(0,0,W,H);x.setTransform(s,0,0,s,W/2-c.x*s,H/2-c.y*s);x.fillStyle='#14527a';x.fill(m.sea,'evenodd');x.lineJoin=x.lineCap='round';
+ const z=clamp(Math.pow(s/S*9,.55),.7,3.2),w=[7,4.6,2.7,1.3].map(v=>v*z*S/s),col=['#6d8b91','#4c686e','#364f55','#263d43'];for(const i of[3,2,1,0]){x.lineWidth=w[i];x.strokeStyle=col[i];x.stroke(m.ways[i])}x.setTransform(1,0,0,1,0,0);return p=>[(p[0]-c.x)*s+W/2,(p[1]-c.y)*s+H/2]}
+function part(l,u){const d=l.cum[l.cum.length-1]*u,P=[l.P[0]];let i=1;while(i<l.P.length&&l.cum[i]<=d)P.push(l.P[i++]);if(i<l.P.length){const q=(d-l.cum[i-1])/(l.cum[i]-l.cum[i-1]||1);P.push([mix(l.P[i-1][0],l.P[i][0],q),mix(l.P[i-1][1],l.P[i][1],q)])}return P}
+function draw(x,f,t){const W=x.canvas.width,H=x.canvas.height,tall=H>W,S=Math.min(W,H)/1080,px=ground(x,f.m,camera(f,t)),done=t>=f.end;
+ const text=(s,X,Y,z,wt=800,max=W*.86)=>{x.textAlign='center';x.lineJoin='round';x.font=`${wt} ${z*S}px ${FONT}`;const q=x.measureText(s).width;if(q>max)x.font=`${wt} ${z*S*max/q}px ${FONT}`;x.lineWidth=z*S*.2;x.strokeStyle='#071316d8';x.strokeText(s,X,Y);x.fillStyle='#fff';x.fillText(s,X,Y)};
+ const shade=(y0,y1,a)=>{const g=x.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'#07131600');g.addColorStop(1,`rgba(7,19,22,${a})`);x.fillStyle=g;x.fillRect(0,Math.min(y0,y1),W,Math.abs(y1-y0))};
+ let now=null,head=null;
+ for(const l of f.legs){if(t<l.t1)break;const u=ease(clamp((t-l.t1)/(l.t2-l.t1),0,1)),P=part(l,u).map(px),live=t<l.t3;x.beginPath();P.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));
+  x.globalAlpha=live||done?1:.55;x.strokeStyle='#07131699';x.lineWidth=(l.wide+9)*S;x.stroke();x.strokeStyle=HOT;x.lineWidth=l.wide*S;x.stroke();x.globalAlpha=1;
+  if(live&&u<1){const e=P[P.length-1];let j=P.length-2;while(j>0&&hyp(e[0]-P[j][0],e[1]-P[j][1])<26*S)j--;const b=P[Math.max(0,j)];head=[e[0],e[1],Math.atan2(e[1]-b[1],e[0]-b[0])]}}
+ const pins=f.legs.filter(l=>t>=l.t2-.1);now=f.legs.find(l=>t>=l.t0&&t<l.t3);
+ if(f.c.home.lat!=null)Icons.mark(x,'pin-'+f.c.home.kind in Icons.url?f.c.home.kind:'home',...px(f.home),118*S);
+ for(const l of pins){const z=l===now?118*(.4+.6*step(l.t2-.1,l.t2+.18,t)):done?104:84;Icons.mark(x,l.p.kind,...px(l.to),z*S)}
+ if(head)Icons.vehicle(x,f.c.ride,...head,172*S);
+ if(t<2.4){const a=1-step(1.8,2.3,t);x.globalAlpha=a;shade(H*.34,0,.85);text(f.c.title,W/2,tall?H*.17:H*.18,100);text(LIST[f.c.id],W/2,(tall?H*.17:H*.18)+76*S,48,600);x.globalAlpha=1}
+ else if(now){shade(H*.25,0,.8);shade(H*.74,H,.85);text(now.p.title,W/2,tall?H*.15:H*.14,84);const u=step(now.t1,now.t2,t);if(u>.2){x.globalAlpha=step(.2,.6,u);text(`${nf(now.p.times)} lần, cách ${n1(now.r.km)} km`,W/2,(tall?H*.15:H*.14)+70*S,46,600);x.globalAlpha=1}text(nf(now.sum0+now.km*u)+' km',W/2,tall?H*.82:H*.92,64)}
+ else{const z=step(f.end+.8,f.end+1.5,t);x.globalAlpha=z;const box=[];
+  for(const[q,s]of[...f.legs.map(l=>[l.to,l.p.title]),[f.home,f.c.home.title]]){if(f.c.home.lat==null)break;const[X,Y]=px(q);x.font=`600 ${34*S}px ${FONT}`;const w=Math.min(x.measureText(s).width,W*.5),h=34*S;for(const[dx,dy]of[[0,38*S],[w/2+44*S,-40*S],[-w/2-44*S,-40*S],[0,-110*S]]){const b=[X+dx-w/2,Y+dy-h,X+dx+w/2,Y+dy+8*S];if(b[0]<14*S||b[2]>W-14*S||box.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))continue;box.push(b);text(s,X+dx,Y+dy,34,600,W*.5);break}}
+  shade(H*.25,0,.85);shade(tall?H*.58:H*.5,tall?H*.76:H*.84,.94);x.fillStyle='rgba(7,19,22,.94)';x.fillRect(0,tall?H*.76:H*.84,W,H);text(f.c.title,W/2,tall?H*.14:H*.14,88);
+  const g=step(f.end+.9,f.end+2.3,t),y=tall?H*.765:H*.82;text(nf(f.total*g)+' km',W/2,y,132);text(`${nf(f.trips)} lượt đi   ${f.legs.length} nơi`,W/2,y+72*S,46,600);if(f.most)text(`Hay đến nhất: ${f.most.p.title}`,W/2,y+(tall?136:124)*S,42,600);x.globalAlpha=1}
+ x.textAlign='right';x.font=`400 ${20*S}px ${FONT}`;x.fillStyle='#ffffff9c';x.fillText('© OpenStreetMap',W-22*S,H-20*S);x.textAlign='center'}
+function picker(x,m,c,title){const px=ground(x,m,c),W=x.canvas.width,H=x.canvas.height,S=Math.min(W,H)/720,w0=ward(m,m.ll([c.x,c.y]));if(w0){x.beginPath();w0.P.map(px).forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fillStyle='#ff546822';x.fill();x.lineWidth=3*S;x.strokeStyle=HOT;x.stroke()}Icons.mark(x,'other',W/2,H/2,92*S);x.beginPath();x.arc(W/2,H/2,5*S,0,7);x.fillStyle='#fff';x.fill();x.font=`600 ${20*S}px ${FONT}`;x.textAlign='center';x.lineWidth=5*S;x.strokeStyle='#071316';x.lineJoin='round';
+ const big=m.streets.slice(0,400),box=[];let n=0;for(const[s,la,lo]of[...big.slice(0,60),...m.spots.filter(s=>/^(Công viên|Hồ |Sân bay|Ga |Bến xe|Chợ|Vincom|AEON|Bệnh viện)/.test(s[0])).slice(0,120),...big.slice(60)]){const[X,Y]=px(m.xy({lat:la,lon:lo}));if(X<60||Y<30||X>W-60||Y>H-20||Math.abs(X-W/2)<80*S&&Math.abs(Y-H/2)<90*S)continue;const w=x.measureText(s).width/2+8,b=[X-w,Y-22*S,X+w,Y+8*S];if(box.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))continue;box.push(b);x.strokeText(s,X,Y);x.fillStyle='#cfe1e4';x.fillText(s,X,Y);if(++n>26)break}}
+return{LIST,PROV,ward,get,build,picker,nf,n1}})();

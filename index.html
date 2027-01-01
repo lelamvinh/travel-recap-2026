@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<title>Travel recap 2026</title>
+<meta name="claude:search" content="Travel recap 2026 maker in Vietnamese, in the style of the Travel Wrapped trend, with two tabs. Travel: enter the year's trips and watch a plane, car, motorbike, train or boat cross a 3D satellite globe. In town: name places such as an office or university, pick them on a street map and see the yearly routes. Saves a vertical MP4 or a summary picture. Dark look, coral routes, coloured vehicle stickers.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#04090b;--panel:#0e1b20;--line:#27393f;--ink:#f4f8f8;--dim:#a5b8bc;--hot:#ff5468;--sea:#123f63}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1{font-size:clamp(32px,4.6vw,52px);font-weight:800;line-height:1.08;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;font-weight:800}
+.dim{color:var(--dim)}.small{font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,64px);max-width:1240px;margin:auto;padding:clamp(20px,3vw,40px) max(16px,3vw) 48px;align-items:start}
+.show{position:sticky;top:16px;display:grid;gap:10px;justify-items:center}
+#film{display:block;max-width:100%;max-height:calc(100vh - 190px);min-height:300px;border-radius:14px;outline:1px solid var(--line);background:#02060a;cursor:pointer}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%;max-width:520px}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px}
+button{cursor:pointer;font-weight:600;white-space:nowrap}button:hover{border-color:var(--dim)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.hot{background:var(--hot);border-color:var(--hot);color:#22040a}
+.bare{background:none;border-color:transparent;color:var(--dim);padding:8px}
+#seek{flex:1 1 90px;accent-color:var(--hot);padding:0;border:0;background:none}
+.grow{flex:1 0 auto}
+.edit{display:grid;gap:20px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#trips select{width:100%}.two>div{display:grid;gap:4px;align-content:start}label{display:grid;gap:4px;font-size:14px;color:var(--dim)}label>*{color:var(--ink);font-size:16px;width:100%}
+.note{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+#trips,#spots{list-style:none;margin:0;padding:0}
+#trips li,#spots li{display:grid;grid-template-columns:188px minmax(0,1fr) 44px;gap:8px 12px;padding:14px 0;border-top:1px solid var(--line);align-items:start}
+.stops{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--sea);border-radius:10px;padding-left:10px;font-weight:600}
+.chip img{width:24px;height:auto}.chip button{background:none;border:0;padding:0 12px 0 4px;font-size:20px;color:#c5dbe6}
+.chip.plain{background:none;padding:0}
+.stops .find{flex:1 1 130px}
+.find{position:relative}.find input{width:100%}
+.opts{position:absolute;z-index:5;left:0;min-width:min(260px,76vw);top:100%;margin:4px 0 0;padding:4px;max-height:330px;overflow-y:auto;list-style:none;background:#15282f;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px #000a}
+.opts button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;text-align:left;white-space:normal;font-weight:400}
+.opts button.on,.opts button:hover{background:var(--sea)}.opts img{width:24px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+textarea{width:100%;min-height:120px;margin:10px 0}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}summary::before{content:"+";width:22px;color:var(--hot);font-size:20px}details[open]>summary::before{content:"–"}
+.tabs{display:flex;gap:4px;background:var(--panel);border-radius:12px;padding:4px}.tabs button{flex:1;border:0;background:none;color:var(--dim)}.tabs [aria-selected=true]{background:var(--ink);color:#0b1417}
+body[data-tab=trips] .c,body[data-tab=city] .t{display:none!important}
+.when{display:grid;gap:8px;align-content:start}.with{display:flex;align-items:center;gap:6px}.with img{width:38px;height:38px;flex:none}.with select{flex:1}
+.what{display:grid;gap:8px}.times{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--dim)}.times input{width:84px;color:var(--ink)}.where{display:flex;gap:8px;flex-wrap:wrap}.where .find{flex:1 1 180px}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px;cursor:pointer}.check input{width:22px;height:22px;min-height:0;accent-color:var(--hot);flex:none}.check span{font-size:15px}
+#pick{width:100%;max-width:520px;display:flex;flex-wrap:wrap;gap:8px}#pick p,#pickfind{flex:1 0 100%}#pickfind .opts{width:100%}.where select{flex:1 1 128px;min-width:0;padding-left:8px;padding-right:2px}.where select+select{flex:1.5 1 170px}#film.pan{cursor:grab;touch-action:none}
+#bars div{display:grid;grid-template-columns:44px minmax(0,11em) minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 0}#bars img{width:44px}#bars i{display:block;height:16px;border-radius:4px;background:var(--hot)}#bars b{font-variant-numeric:tabular-nums}
+footer a{color:inherit}
+#year{background:var(--sea)}
+#year>div{max-width:1240px;margin:auto;padding:clamp(32px,5vw,64px) max(16px,3vw);display:grid;gap:32px}
+.figs{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:20px;align-items:start}
+.figs b{display:block;font-size:clamp(30px,4.6vw,56px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.figs span,#far{color:#cfe1ea}
+#months{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
+#months div{border-top:3px solid #ffffff38;padding-top:8px;font-size:13px;line-height:1.35;overflow-wrap:break-word}
+#months .go{border-color:var(--hot)}#months span{display:block;color:#cfe1ea}#months b{display:block;font-weight:600;margin-top:3px}
+footer{padding:20px max(16px,3vw) 32px;max-width:1240px;margin:auto}
+@media(max-width:900px){#months{grid-template-columns:repeat(6,1fr);row-gap:20px}}
+@media(max-width:640px){#bars div{grid-template-columns:44px minmax(0,1fr) auto}#bars div span{grid-column:2}#bars i{grid-column:2/-1;grid-row:2}main{grid-template-columns:minmax(0,1fr)}.show{position:static}#film{max-height:68vh}.figs{grid-template-columns:repeat(3,1fr)}.figs div:first-child{grid-column:1/-1}#months{grid-template-columns:repeat(4,1fr)}#trips li{grid-template-columns:1fr 44px}#spots li{grid-template-columns:1fr 44px}#spots .when{grid-template-columns:1fr 130px}#spots .what{grid-column:1/-1;grid-row:2}#trips .when{grid-template-columns:1fr 1fr}#trips .stops{grid-column:1/-1;grid-row:2}}
+</style></head><body data-tab="trips">
+<main>
+<section class="show" aria-label="Video recap">
+ <canvas id="film" width="540" height="960" role="img" aria-label="Quả địa cầu vệ tinh với các chặng bay trong năm"></canvas>
+ <div class="bar"><button id="play">Phát</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Tua video"><span id="clock" class="small dim">0 giây</span></div>
+ <div id="pick" hidden><p class="small" id="pickin">Kéo bản đồ để đầu ghim trỏ đúng chỗ.</p><div id="pickfind"></div><button id="zin" aria-label="Phóng to">+</button><button id="zout" aria-label="Thu nhỏ">−</button><button id="put" class="hot grow">Đặt ở đây</button><button id="nope">Hủy</button></div>
+ <div class="bar"><button id="mp4" class="hot grow">Lưu video MP4</button><button id="png">Lưu ảnh tổng kết</button></div>
+ <p id="say" class="small dim" role="status">Đang tải ảnh vệ tinh…</p>
+</section>
+<section class="edit">
+ <h1>Một năm đi, gói trong nửa phút</h1>
+ <div class="tabs" role="tablist" aria-label="Loại recap"><button role="tab" id="tab-trips">Du lịch</button><button role="tab" id="tab-city">Nội thành</button></div>
+ <div class="note"><p class="dim">Dữ liệu dưới đây là ví dụ.</p><button id="clear">Xóa ví dụ, nhập của mình</button></div>
+ <div class="two">
+  <label for="title">Tiêu đề trên video<input id="title" maxlength="26" autocomplete="off"></label>
+  <div class="t"><label for="home">Xuất phát từ</label><div id="homebox"></div></div>
+  <label for="town" class="c">Thành phố<select id="town"></select></label>
+  <label for="ride" class="c">Đi bằng<select id="ride"></select></label>
+  <label for="shape">Khung hình<select id="shape"><option value="tall">Dọc 9:16 (TikTok, Reels)</option><option value="wide">Ngang 16:9 (YouTube)</option></select></label>
+  <label for="speed">Nhịp video<select id="speed"><option value="1.35">Chậm</option><option value="1">Vừa</option><option value=".7">Nhanh</option></select></label>
+ </div>
+ <div class="c"><h2>Những nơi hay đến</h2><p class="small dim" style="margin:4px 0 12px">Chọn loại nơi, đặt tên sẽ hiện trên video, rồi chọn tỉnh thành và phường xã. Muốn đúng từng con đường thì chấm trên bản đồ. Với trường học, bấm vào ô tìm để xem danh sách đại học.</p>
+ <ol id="spots"></ol>
+ <div class="row" style="border-top:1px solid var(--line);padding-top:14px"><button id="addspot">Thêm nơi</button><button class="bare undo" hidden>Hoàn tác</button></div>
+ <label class="check" for="hide"><input type="checkbox" id="hide"><span>Che vị trí xuất phát trên video, lệch đi trong khoảng 1 km</span></label></div>
+ <div class="t"><h2>Các chuyến đi</h2><p class="small dim" style="margin:4px 0 12px">Mỗi chuyến tự quay về điểm xuất phát. Gõ tên nơi đến, có dấu hay không dấu đều được, hoặc mã sân bay.</p>
+ <ol id="trips"></ol>
+ <div class="row" style="border-top:1px solid var(--line);padding-top:14px"><button id="add">Thêm chuyến</button><button class="bare undo" hidden>Hoàn tác</button></div></div>
+ <details id="bulk" class="t"><summary>Dán cả danh sách</summary>
+  <p class="small dim">Mỗi dòng một chuyến: tháng, dấu hai chấm, rồi các nơi cách nhau bằng dấu phẩy. Thêm (ô tô), (xe máy), (tàu) hoặc (thuyền) nếu không đi máy bay.</p>
+  <textarea id="paste" aria-label="Danh sách chuyến đi" placeholder="1: Đà Lạt (ô tô)&#10;6: Bangkok, Pattaya"></textarea>
+  <button id="load">Thay bằng danh sách này</button> <p id="bad" class="small" role="status"></p></details>
+</section>
+</main>
+<section id="year"><div><div class="figs" id="figs"></div><p id="far"></p><div id="months" class="t"></div><div id="bars" class="c"></div></div></section>
+<footer class="small dim"><span class="t">Quãng đường tính theo đường thẳng giữa các điểm, gồm cả chiều về. Ảnh vệ tinh: NASA Blue Marble. Tọa độ: Natural Earth, airportsdata.</span><span class="c">Quãng đường ước tính theo đường phố, nhân đôi cho chiều về. Đường đi và vị trí trường: © những người đóng góp <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://overturemaps.org">Overture Maps</a>.</span> <span id="kept">Dữ liệu đã nhập được lưu cùng trang, ai được chia sẻ trang này đều xem được.</span></footer>
+<script src="three.min.js"></script><script src="mp4-muxer.js"></script><script src="icons.js"></script><script src="film.js"></script><script src="city.js"></script><script src="app.js"></script>
+</body></html>

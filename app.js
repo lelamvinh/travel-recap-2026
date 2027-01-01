@@ -8,10 +8,10 @@ const KINDS={home:'Nhà',work:'Công ty',school:'Trường học',cafe:'Cà phê
 const P=(name,cc,lat,lon)=>({name,cc,lat,lon});
 const sg=P('TP. Hồ Chí Minh','VN',10.782,106.693);
 const example=()=>({title:'Hành trình 2026',home:sg,shape:'tall',speed:'1',sample:true,tab:'trips',city:{id:'hcm',title:'Một năm ở Sài Gòn',ride:'moto',hide:true,sample:true,home:{kind:'home',title:'Nhà',name:'Phường Phú Nhuận',lat:10.7995,lon:106.6805},places:[
- {kind:'work',title:'Công ty',name:'Bitexco',lat:10.7717,lon:106.7044,times:220},
- {kind:'school',title:'ĐH Bách khoa',name:'ĐH Bách khoa, ĐHQG-HCM',lat:10.7733,lon:106.6596,times:70},
- {kind:'cafe',title:'Cà phê cuối tuần',name:'Hồ Con Rùa',lat:10.7827,lon:106.6959,times:48},
- {kind:'gym',title:'Chạy bộ',name:'Công viên Gia Định',lat:10.8125,lon:106.6775,times:95}]},trips:[
+ {kind:'work',title:'Công ty',name:'Bitexco',lat:10.7717,lon:106.7044,times:250},
+ {kind:'school',title:'ĐH Bách khoa',name:'ĐH Bách khoa, ĐHQG-HCM',lat:10.7733,lon:106.6596,times:104},
+ {kind:'cafe',title:'Cà phê cuối tuần',name:'Hồ Con Rùa',lat:10.7827,lon:106.6959,times:52},
+ {kind:'gym',title:'Chạy bộ',name:'Công viên Gia Định',lat:10.8125,lon:106.6775,times:156}]},trips:[
  {month:1,mode:'car',stops:[P('Đà Lạt','VN',11.93,108.42)]},
  {month:3,mode:'plane',stops:[P('Hà Nội','VN',21.035,105.848),P('Sa Pa','VN',22.336,103.844)]},
  {month:4,mode:'plane',stops:[P('Phú Quốc','VN',10.217,103.967)]},
@@ -101,7 +101,8 @@ function rows(focus){
  const C=st.city,spot=(p,i)=>{const k=i<0?'h':i,home=i<0,sel=el('select',{id:'k'+k,onchange:e=>change(()=>{if(!p.title.trim()||p.title==KINDS[p.kind])p.title=KINDS[e.target.value];p.kind=e.target.value},'w'+k)},...opts(Object.entries(KINDS),p.kind));sel.setAttribute('aria-label','Loại nơi');
   const name=el('input',{id:'n'+k,value:p.title,maxLength:40,placeholder:'Tên hiện trên video',oninput:e=>{touched=true;p.title=e.target.value;refresh();save()}});name.setAttribute('aria-label','Tên hiện trên video');
   const when=el('div',{className:'when'},el('div',{className:'with'},el('img',{src:Icons.url['pin-'+p.kind],alt:''}),sel));
-  if(home)when.append(el('span',{className:'small dim',textContent:'Điểm xuất phát'}));else{const t=el('input',{id:'t'+k,type:'number',min:1,max:3000,inputMode:'numeric',value:p.times,oninput:e=>{touched=true;p.times=Math.min(3000,Math.max(0,Math.round(+e.target.value)||0));refresh();save()}});when.append(el('label',{className:'times',htmlFor:t.id},t,' lần/năm'))}
+  if(home)when.append(el('span',{className:'small dim',textContent:'Điểm xuất phát'}));else{const F=Object.entries(City.FREQ),t=el('select',{id:'t'+k,className:'often',onchange:e=>change(()=>p.times=+e.target.value,'t'+k)});t.setAttribute('aria-label','Tần suất đi');
+   if(!F.some(([,o])=>o.some(f=>f[0]==p.times)))t.append(...opts([[p.times,City.often(p.times)]],p.times));t.append(...F.map(([g,o])=>el('optgroup',{label:g},...opts(o,p.times))));when.append(t)}
   const map=el('button',{textContent:p.lat!=null?'Chỉnh trên bản đồ':'Chấm trên bản đồ',disabled:town?.id!=C.id,onclick:()=>startPick(p,'n'+k)});
   const where=el('div',{className:'where'},...(p.kind=='school'?[combo('w'+k,'Tìm trường hoặc gõ tên riêng',p.lat!=null?p.name:'',q=>around(p,q,'n'+k))]:areas(p,k)),map),what=el('div',{className:'what'},name,where);
   const x=home?el('span'):el('button',{className:'bare',textContent:'×',style:'font-size:22px',onclick:()=>change(()=>C.places.splice(i,1),'addspot')});if(!home)x.setAttribute('aria-label','Xóa '+p.title);return el('li',{},when,what,x)};
@@ -121,7 +122,7 @@ $('title').oninput=e=>{const v=e.target.value;if(busy){e.target.value=part().tit
 $('shape').onchange=e=>change(()=>st.shape=e.target.value,0,1);$('speed').onchange=e=>change(()=>st.speed=e.target.value,0,1);
 document.querySelectorAll('.undo').forEach(b=>b.onclick=()=>{if(busy||!undo)return;st=JSON.parse(undo);undo=null;touched=true;rows();refresh();save()});
 $('add').onclick=()=>change(()=>{const l=st.trips[st.trips.length-1];st.trips.push({month:l?l.month:1,mode:'plane',stops:[]})},'s'+st.trips.length);
-$('clear').onclick=()=>inCity()?change(()=>{const c=st.city;c.sample=false;Object.assign(c.home,{lat:null,lon:null,name:''});c.places=[{kind:'work',title:'Công ty',name:'',lat:null,lon:null,times:220},{kind:'school',title:'Trường học',name:'',lat:null,lon:null,times:50}]},'wh'):change(()=>{st.sample=false;st.trips=[{month:1,mode:'plane',stops:[]}]},'home');
+$('clear').onclick=()=>inCity()?change(()=>{const c=st.city;c.sample=false;Object.assign(c.home,{lat:null,lon:null,name:''});c.places=[{kind:'work',title:'Công ty',name:'',lat:null,lon:null,times:250},{kind:'school',title:'Trường học',name:'',lat:null,lon:null,times:104}]},'wh'):change(()=>{st.sample=false;st.trips=[{month:1,mode:'plane',stops:[]}]},'home');
 $('load').onclick=()=>{const bad=[],trips=[];for(const line of $('paste').value.split('\n')){if(!line.trim())continue;const m=line.match(/^\D*(\d{1,2})\s*[:\-–.]\s*(.+)$/);if(!m||+m[1]<1||+m[1]>12){bad.push(line.trim());continue}
   let mode='plane',s=m[2].replace(/\(([^)]*)\)/g,(_,k)=>{k=norm(k);mode=/thuyen|phà|pha/.test(k)?'boat':/tau/.test(k)?'train':/xemay|moto/.test(k)?'moto':/khach|bus/.test(k)?'bus':/xe|oto/.test(k)?'car':mode;return''});
   const stops=[];for(const q of s.split(/[,;>→]/)){if(!q.trim())continue;const p=search(q)[0];p?stops.push(pick1(p)):bad.push(q.trim())}if(stops.length)trips.push({month:+m[1],mode,stops})}

@@ -16,7 +16,9 @@ function prepare(d){const[b0,b1,,b3]=d.box,k=Math.cos((b1+b3)/2*Math.PI/180),top
  for(const f of d.roads){const P=line(f,3),e={a:f[1],z:f[2],P,len:0,c:cost[f[0]]};P.forEach(([x,y],i)=>{i?m.ways[f[0]].lineTo(x,y):m.ways[f[0]].moveTo(x,y);if(i)e.len+=hyp(x-P[i-1][0],y-P[i-1][1])});const n=m.edges.push(e)-1;(m.adj[e.a]??=[]).push(n);(m.adj[e.z]??=[]).push(n)}
  m.wards=d.wards.map(([prov,name,lat,lon,r])=>({prov,name,lat,lon,P:line(r,0)}));delete m.roads;delete m.water;return m}
 // ward whose boundary holds a point
-function ward(m,p){if(p.lat==null)return null;const[x,y]=m.xy(p);let best=null;for(const w of m.wards){if(w.lat==p.lat&&w.lon==p.lon)return w;let c=false;const P=w.P;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>y)!=(P[j][1]>y)&&x<(P[j][0]-P[i][0])*(y-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;if(c)best??=w}return best}
+function ward(m,p){if(p.lat==null)return null;const[x,y]=m.xy(p);let best=null;for(const w of m.wards){if(w.lat==p.lat&&w.lon==p.lon)return w;let c=false;const P=w.P;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>y)!=(P[j][1]>y)&&x<(P[j][0]-P[i][0])*(y-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;if(c)best??=w}if(best)return best;
+ // outlines are simplified, so a point can fall in a sliver between two wards: take the closest edge within about 200 m
+ let near=180;for(const w of m.wards)for(let i=1;i<w.P.length;i++){const a=w.P[i-1],b=w.P[i],X=b[0]-a[0],Y=b[1]-a[1],u=clamp(((x-a[0])*X+(y-a[1])*Y)/(X*X+Y*Y||1),0,1),d=hyp(a[0]+X*u-x,a[1]+Y*u-y);if(d<near){near=d;best=w}}return best}
 function near(m,p){let best=1e18,r=null;m.edges.forEach((e,n)=>e.P.forEach((q,i)=>{const d=(q[0]-p[0])**2+(q[1]-p[1])**2;if(d<best){best=d;r={n,i}}}));
  const e=m.edges[r.n];return{...r,toA:e.P.slice(0,r.i+1).reverse(),toZ:e.P.slice(r.i)}}
 const length=P=>P.reduce((s,p,i)=>i?s+hyp(p[0]-P[i-1][0],p[1]-P[i-1][1]):0,0);
@@ -40,14 +42,14 @@ const laps=n=>n>=250?5:n>=150?4:n>=50?3:n>=12?2:1;
 function passes(l,t){let d=t-l.t1;if(d<=0)return 0;for(let i=0;i<l.beat.length;i++){if(d<l.beat[i])return i+ease(d/l.beat[i]);d-=l.beat[i]}return l.beat.length}
 const fold=v=>{const q=v%2;return q>1?2-q:q};
 function build(m,c,speed,tall){const H=c.home,ok=c.places.filter(p=>p.lat!=null&&p.times>0),legs=[];
- if(H.lat!=null)for(const p of ok)legs.push({p,r:route(m,H,p),km:0});
+ if(H.lat!=null)for(const p of ok)legs.push({p,r:route(m,H,p),km:0,ward:ward(m,p)?.name||'',prov:ward(m,p)?.prov||''});
  const h=H.lat!=null?m.xy(H):[m.w/2,m.h/2],shown=c.hide&&H.lat!=null?m.xy({lat:Math.round(H.lat*100)/100,lon:Math.round(H.lon*100)/100}):h,top=Math.max(1,...legs.map(l=>l.p.times));
  const k=speed*Math.min(1,26/Math.max(1,legs.length*4.2));let t=2.4,sum=0;
  for(const l of legs){let P=l.r.P;if(c.hide){const i=P.findIndex(q=>hyp(q[0]-h[0],q[1]-h[1])>540);P=[shown,...(i<0?[P[P.length-1]]:P.slice(i))]}
   l.P=P;l.cum=[0];for(let i=1;i<P.length;i++)l.cum.push(l.cum[i-1]+hyp(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));l.to=P[P.length-1];
-  l.km=l.r.km*2*l.p.times;l.sum0=sum;sum+=l.km;l.wide=7+11*Math.sqrt(l.p.times/top);l.cam=fit(P,tall);l.t0=t;l.t1=t+.65*k;l.beat=Array.from({length:2*laps(l.p.times)},(_,i)=>i?Math.max(.25,.52*Math.pow(.88,i-1))*k:(1+Math.min(1,l.r.km/12)*.5)*k);l.tA=l.t1+l.beat[0];l.t2=l.t1+l.beat.reduce((a,b)=>a+b);t=l.t3=l.t2+.55*k}
- const all=fit([shown,...legs.flatMap(l=>l.P)],tall,.7,tall?.42:.46);if(!legs.length)all.w=Math.max(all.w,9000);if(tall)all.y+=all.w*.17;else all.y+=all.w*.06;
- return{m,c,legs,home:shown,all,total:sum,end:t,dur:t+6,draw,most:legs.reduce((a,l)=>!a||l.p.times>a.p.times?l:a,null),trips:legs.reduce((s,l)=>s+l.p.times,0)}}
+  l.km=l.r.km*2*l.p.times;l.sum0=sum;sum+=l.km;l.wide=7+11*Math.sqrt(l.p.times/top);l.cam=fit(P,tall,tall?.6:.5,tall?.34:.44);l.t0=t;l.t1=t+.65*k;l.beat=Array.from({length:2*laps(l.p.times)},(_,i)=>i?Math.max(.25,.52*Math.pow(.88,i-1))*k:(1+Math.min(1,l.r.km/12)*.5)*k);l.tA=l.t1+l.beat[0];l.t2=l.t1+l.beat.reduce((a,b)=>a+b);t=l.t3=l.t2+.55*k}
+ const all=fit([shown,...legs.flatMap(l=>l.P)],tall,.7,tall?.42:.34);if(!legs.length)all.w=Math.max(all.w,9000);if(tall)all.y+=all.w*.17;else all.y+=all.w*.0225;
+ return{m,c,legs,homeWard:H.lat!=null&&ward(m,H)?.name||'',home:shown,all,total:sum,end:t,dur:t+6,draw,most:legs.reduce((a,l)=>!a||l.p.times>a.p.times?l:a,null),trips:legs.reduce((s,l)=>s+l.p.times,0)}}
 const blend=(a,b,u)=>{const e=ease(clamp(u,0,1)),d=hyp(a.x-b.x,a.y-b.y),w=Math.exp(mix(Math.log(a.w),Math.log(b.w),e));return{x:mix(a.x,b.x,e),y:mix(a.y,b.y,e),w:w+Math.max(0,d*1.1-Math.max(a.w,b.w)*.5)*Math.sin(Math.PI*e)}};
 function camera(f,t){const wide={...f.all,w:f.all.w*1.7};if(t<2.4||!f.legs.length)return blend(wide,f.all,t/2.4);if(t>=f.end)return blend(f.legs[f.legs.length-1].cam,f.all,(t-f.end)/1.3);
  const i=f.legs.findIndex(l=>t<l.t3),l=f.legs[i],c=blend(i?f.legs[i-1].cam:f.all,l.cam,(t-l.t0)/(l.t1-l.t0));return c}
@@ -61,10 +63,21 @@ function piece(l,a,b){const L=l.cum[l.cum.length-1],at=u=>{const d=L*clamp(u,0,1
 function runner(x,f,l,v,px,S,z){const u=fold(v),dir=v%2<1?1:-1,a=px(l.P[0]),b=px(l.to),len=Math.max(hyp(a[0]-b[0],a[1]-b[1]),60*S),tail=clamp(190*S/len,.05,.4),T=[1,.62,.3];x.strokeStyle='#ffe3a3';
  T.forEach((q,i)=>{const e=u-dir*tail*q,P=piece(l,Math.min(u,e),Math.max(u,e)).map(px);x.beginPath();P.forEach(([X,Y],j)=>j?x.lineTo(X,Y):x.moveTo(X,Y));x.globalAlpha=[.22,.4,.75][i];x.lineWidth=[15,11,7][i]*S;x.stroke()});x.globalAlpha=1;
  const g=clamp(28*S/len,.01,.15),[p,q]=[piece(l,u-g,u),piece(l,u,u+g)],s=px(p[0]),e=px(q[q.length-1]),[X,Y]=px(q[0]);Icons.vehicle(x,f.c.ride,X,Y,dir>0?Math.atan2(e[1]-s[1],e[0]-s[0]):Math.atan2(s[1]-e[1],s[0]-e[0]),z)}
+// label in the same style as the travel film: place name, then its ward below. Returns its size; draws only when given a corner
+function card(x,title,wd,z,X,Y){const max=Math.min(x.canvas.width*.86,z*13),fit=(s,wt,k)=>{x.font=`${wt} ${k}px ${FONT}`;const q=x.measureText(s).width;if(q>max)x.font=`${wt} ${k*max/q}px ${FONT}`;return Math.min(q,max)},k2=Math.max(z*.5,Math.min(z*.8,27*Math.min(x.canvas.width,x.canvas.height)/1080)),a=fit(title,800,z),w=Math.max(a,wd?fit(wd,600,k2):0),h=z*1.15+(wd?k2*1.3:0);
+ if(X!=null){x.textAlign='center';x.lineJoin='round';const put=(s,wt,k,y)=>{fit(s,wt,k);x.lineWidth=k*.2;x.strokeStyle='#071316d8';x.strokeText(s,X+w/2,y);x.fillStyle='#fff';x.fillText(s,X+w/2,y)};put(title,800,z,Y+z*.92);if(wd)put(wd,600,k2,Y+z*1.1+k2)}return[w,h]}
+// where each label sits in the closing view, worked out once so that none cover each other, a pin, or the figures
+function layout(x,f,S){const W=x.canvas.width,H=x.canvas.height,tall=H>W,key=W+'x'+H;if(f.tags?.key==key)return f.tags;const s=W/f.all.w,at=p=>[(p[0]-f.all.x)*s+W/2,(p[1]-f.all.y)*s+H/2],top=H*.17,low=H*(tall?.69:.68),
+ L=[[f.home,f.c.home.title,f.homeWard],...f.legs.map(l=>[l.to,l.p.title,l.ward])],pins=L.map(([p])=>{const[X,Y]=at(p);return[X-38*S,Y-92*S,X+38*S,Y]}),box=[],out=[];
+ const cross=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
+ for(const[p,title,wd]of L){const[X,Y]=at(p),z=34*S,[w,h]=card(x,title,wd,z),g=12*S,e=44*S;let best=null;
+  for(const[dx,dy]of[[-w/2,g],[e,-h*.9],[-w-e,-h*.9],[-w/2,-98*S-h],[e,g],[-w-e,g],[e,-h-70*S],[-w-e,-h-70*S]]){const a=clamp(X+dx,16*S,W-16*S-w),b=clamp(Y+dy,top,low-h),r=[a,b,a+w,b+h],bad=box.reduce((n,o)=>n+3*cross(r,o),0)+pins.reduce((n,o)=>n+cross(r,o),0)+Math.abs(a-X-dx)+Math.abs(b-Y-dy);if(!best||bad<best.bad-1)best={bad,r}}
+  box.push(best.r);out.push({title,wd,z,dx:best.r[0]-X,dy:best.r[1]-Y,p})}
+ out.key=key;return f.tags=out}
 function draw(x,f,t){const W=x.canvas.width,H=x.canvas.height,tall=H>W,S=Math.min(W,H)/1080,px=ground(x,f.m,camera(f,t)),done=t>=f.end;
  const text=(s,X,Y,z,wt=800,max=W*.86)=>{x.textAlign='center';x.lineJoin='round';x.font=`${wt} ${z*S}px ${FONT}`;const q=x.measureText(s).width;if(q>max)x.font=`${wt} ${z*S*max/q}px ${FONT}`;x.lineWidth=z*S*.2;x.strokeStyle='#071316d8';x.strokeText(s,X,Y);x.fillStyle='#fff';x.fillText(s,X,Y)};
  const shade=(y0,y1,a)=>{const g=x.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'#07131600');g.addColorStop(1,`rgba(7,19,22,${a})`);x.fillStyle=g;x.fillRect(0,Math.min(y0,y1),W,Math.abs(y1-y0))};
- let now=null;const run=[];
+ let now=null,labels=null;const run=[];
  for(const l of f.legs){if(t<l.t1)break;const v=passes(l,t),P=part(l,Math.min(1,v)).map(px),live=t<l.t3;x.beginPath();P.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));
   x.globalAlpha=live||done?1:.55;x.strokeStyle='#07131699';x.lineWidth=(l.wide+9)*S;x.stroke();x.strokeStyle=HOT;x.lineWidth=l.wide*S;x.stroke();x.globalAlpha=1;
   if(live&&v<l.beat.length)run.push([l,v,172])}
@@ -74,12 +87,13 @@ function draw(x,f,t){const W=x.canvas.width,H=x.canvas.height,tall=H>W,S=Math.mi
  const pins=f.legs.filter(l=>t>=l.tA-.1);now=f.legs.find(l=>t>=l.t0&&t<l.t3);
  if(f.c.home.lat!=null)Icons.mark(x,'pin-'+f.c.home.kind in Icons.url?f.c.home.kind:'home',...px(f.home),118*S*(1+.16*hit(null,0)));
  for(const l of pins){const z=l===now?118*(.4+.6*step(l.tA-.1,l.tA+.18,t)):done?104:84;Icons.mark(x,l.p.kind,...px(l.to),z*S*(1+.2*hit(l,1)))}
+ if(now){const A=px(f.home),B=px(now.to),up=B[1]>=A[1],put=(P,title,wd,z,above,a)=>{if(a<=0)return;const[w,h]=card(x,title,wd,z);x.globalAlpha=a;const side=!tall&&(P===B?B[0]>=A[0]:B[0]<A[0])?1:-1;card(x,title,wd,z,clamp(tall?P[0]-w/2:side>0?P[0]+72*S:P[0]-72*S-w,30*S,W-30*S-w),(tall?above?P[1]-124*S-h:P[1]+22*S:P[1]-56*S-h/2)+(1-a)*40*S);x.globalAlpha=1};
+  labels=()=>{put(A,f.c.home.title,f.homeWard,46*S,up,step(now.t0+(now.t1-now.t0)*.6,now.t1,t));put(B,now.p.title,now.ward&&now.ward+', '+now.prov,80*S,!up,step(now.tA-.12,now.tA+.16,t))}}
  for(const[l,v,z]of run)runner(x,f,l,v,px,S*(done?left:1),z*S);
  if(t<2.4){const a=1-step(1.8,2.3,t);x.globalAlpha=a;shade(H*.34,0,.85);text(f.c.title,W/2,tall?H*.17:H*.18,100);text(LIST[f.c.id],W/2,(tall?H*.17:H*.18)+76*S,48,600);x.globalAlpha=1}
- else if(now){shade(H*.25,0,.8);shade(H*.74,H,.85);text(now.p.title,W/2,tall?H*.15:H*.14,84);const u=passes(now,t)/now.beat.length,a=step(now.t1,now.t1+.35,t);if(a>0){x.globalAlpha=a;text(`${often(now.p.times)}, cách ${n1(now.r.km)} km`,W/2,(tall?H*.15:H*.14)+70*S,46,600);x.globalAlpha=1}text(nf(now.sum0+now.km*u)+' km',W/2,tall?H*.82:H*.9,64);if(u>0)text(`${nf(Math.max(1,now.p.times*u))} lượt đi về`,W/2,(tall?H*.82:H*.9)+54*S,40,600)}
- else{const z=step(f.end+.8,f.end+1.5,t);x.globalAlpha=z;const box=[];
-  for(const[q,s]of[...f.legs.map(l=>[l.to,l.p.title]),[f.home,f.c.home.title]]){if(f.c.home.lat==null)break;const[X,Y]=px(q);x.font=`600 ${34*S}px ${FONT}`;const w=Math.min(x.measureText(s).width,W*.5),h=34*S;for(const[dx,dy]of[[0,38*S],[w/2+44*S,-40*S],[-w/2-44*S,-40*S],[0,-110*S]]){const b=[X+dx-w/2,Y+dy-h,X+dx+w/2,Y+dy+8*S];if(b[0]<14*S||b[2]>W-14*S||box.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))continue;box.push(b);text(s,X+dx,Y+dy,34,600,W*.5);break}}
-  shade(H*.25,0,.85);shade(tall?H*.58:H*.5,tall?H*.76:H*.84,.94);x.fillStyle='rgba(7,19,22,.94)';x.fillRect(0,tall?H*.76:H*.84,W,H);text(f.c.title,W/2,tall?H*.14:H*.14,88);
+ else if(now){shade(H*.25,0,.8);shade(H*.74,H,.85);labels();text(often(now.p.times),W/2,tall?H*.15:H*.14,76);const u=passes(now,t)/now.beat.length;text(nf(now.sum0+now.km*u)+' km',W/2,tall?H*.82:H*.9,64);if(u>0)text(`${nf(Math.max(1,now.p.times*u))} lượt đi về, cách nhà ${n1(now.r.km)} km`,W/2,(tall?H*.82:H*.9)+54*S,40,600)}
+ else{const z=step(f.end+.8,f.end+1.5,t);x.globalAlpha=z;if(f.c.home.lat!=null)for(const o of layout(x,f,S)){const[X,Y]=px(o.p);card(x,o.title,o.wd,o.z,X+o.dx,Y+o.dy)}
+  shade(H*.25,0,.85);shade(tall?H*.58:H*.62,tall?H*.76:H*.84,.94);x.fillStyle='rgba(7,19,22,.94)';x.fillRect(0,tall?H*.76:H*.84,W,H);text(f.c.title,W/2,tall?H*.14:H*.14,88);
   const g=step(f.end+.9,f.end+2.3,t),y=tall?H*.765:H*.82;text(nf(f.total*g)+' km',W/2,y,132);text(`${nf(f.trips)} lượt đi   ${f.legs.length} nơi`,W/2,y+72*S,46,600);if(f.most)text(`Hay đến nhất: ${f.most.p.title}`,W/2,y+(tall?136:124)*S,42,600);x.globalAlpha=1}
  x.textAlign='right';x.font=`400 ${20*S}px ${FONT}`;x.fillStyle='#ffffff9c';x.fillText('© OpenStreetMap',W-22*S,H-20*S);x.textAlign='center'}
 function picker(x,m,c,title){const px=ground(x,m,c),W=x.canvas.width,H=x.canvas.height,S=Math.min(W,H)/720,w0=ward(m,m.ll([c.x,c.y]));if(w0){x.beginPath();w0.P.map(px).forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fillStyle='#ff546822';x.fill();x.lineWidth=3*S;x.strokeStyle=HOT;x.stroke()}Icons.mark(x,'other',W/2,H/2,92*S);x.beginPath();x.arc(W/2,H/2,5*S,0,7);x.fillStyle='#fff';x.fill();x.font=`600 ${20*S}px ${FONT}`;x.textAlign='center';x.lineWidth=5*S;x.strokeStyle='#071316';x.lineJoin='round';

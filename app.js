@@ -38,7 +38,7 @@ function refresh(){
    const far=film.legs.reduce((m,l)=>!m||l.r.km>m.r.km?l:m,null),L=[...film.legs].sort((a,b)=>b.km-a.km);
    $('figs').replaceChildren(figure(Film.nf(film.total)+' km','đã đi trong thành phố năm 2026'),figure(Film.nf(film.trips),'lượt đi'),figure(n,'nơi hay đến'),figure(far?City.n1(far.r.km)+' km':'0 km','tới nơi xa nhất'));
    $('far').textContent=n?`Đi nhiều nhất vì: ${L[0].p.title}, ${Film.nf(L[0].km)} km cả năm.`:c.home.lat==null?'Chọn điểm xuất phát để tính quãng đường.':'Thêm vị trí nơi đầu tiên để xem con số của năm.';
-   $('bars').replaceChildren(...L.map(l=>el('div',{},el('img',{src:Icons.url['pin-'+l.p.kind],alt:''}),el('span',{textContent:l.p.title}),el('i',{style:`width:${Math.max(1,l.km/L[0].km*100)}%`}),el('b',{textContent:Film.nf(l.km)+' km'}))))}}
+   $('bars').replaceChildren(...L.map(l=>el('div',{},el('img',{src:Icons.url['pin-'+l.p.kind],alt:''}),el('span',{},l.p.title,el('small',{textContent:l.ward})),el('i',{style:`width:${Math.max(1,l.km/L[0].km*100)}%`}),el('b',{textContent:Film.nf(l.km)+' km'}))))}}
  else{const L=legs(),z=stats(L);n=L.length;film=Film.build({title:st.title.trim()||'Hành trình 2026',home:st.home,legs:L,speed:+st.speed,stats:z});
   $('figs').replaceChildren(figure(Film.nf(film.total)+' km','đã đi trong năm 2026'),figure(z.trips,'chuyến'),figure(z.places,'nơi đã đến'),figure(z.lands,'quốc gia, vùng'));
   $('far').textContent=z.far?`Xa nhất: ${z.far.p.name}, cách ${st.home.name} ${Film.nf(z.far.d)} km. Cả năm bằng ${(film.total/40075).toLocaleString('vi-VN',{maximumFractionDigits:2})} vòng Trái Đất.`:'Thêm chuyến đầu tiên để xem con số của năm.';

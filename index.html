@@ -46,7 +46,7 @@ body[data-tab=trips] .c,body[data-tab=city] .t{display:none!important}
 .what{display:grid;gap:8px}.often{width:100%;min-width:0;padding-left:8px;padding-right:2px}.where{display:flex;gap:8px;flex-wrap:wrap}.where .find{flex:1 1 180px}
 .check{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px;cursor:pointer}.check input{width:22px;height:22px;min-height:0;accent-color:var(--hot);flex:none}.check span{font-size:15px}
 #pick{width:100%;max-width:520px;display:flex;flex-wrap:wrap;gap:8px}#pick p,#pickfind{flex:1 0 100%}#pickfind .opts{width:100%}.where select{flex:1 1 148px;min-width:0;padding-left:8px;padding-right:2px}.where select+select{flex:1 1 170px}#film.pan{cursor:grab;touch-action:none}
-#bars div{display:grid;grid-template-columns:44px minmax(0,11em) minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 0}#bars img{width:44px}#bars i{display:block;height:16px;border-radius:4px;background:var(--hot)}#bars b{font-variant-numeric:tabular-nums}
+#bars div{display:grid;grid-template-columns:44px minmax(0,11em) minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px 0}#bars img{width:44px}#bars small{display:block;font-size:13px;opacity:.75}#bars i{display:block;height:16px;border-radius:4px;background:var(--hot)}#bars b{font-variant-numeric:tabular-nums}
 footer a{color:inherit}
 #year{background:var(--sea)}
 #year>div{max-width:1240px;margin:auto;padding:clamp(32px,5vw,64px) max(16px,3vw);display:grid;gap:32px}
@@ -83,7 +83,7 @@ footer{padding:20px max(16px,3vw) 32px;max-width:1240px;margin:auto}
  <div class="c"><h2>Những nơi hay đến</h2><p class="small dim" style="margin:4px 0 12px">Chọn loại nơi, đặt tên sẽ hiện trên video, chọn đi bao lâu một lần, rồi chọn tỉnh thành và phường xã. Muốn đúng từng con đường thì chấm trên bản đồ. Với trường học, bấm vào ô tìm để xem danh sách đại học.</p>
  <ol id="spots"></ol>
  <div class="row" style="border-top:1px solid var(--line);padding-top:14px"><button id="addspot">Thêm nơi</button><button class="bare undo" hidden>Hoàn tác</button></div>
- <label class="check" for="hide"><input type="checkbox" id="hide"><span>Che vị trí xuất phát trên video, lệch đi trong khoảng 1 km</span></label></div>
+ <label class="check" for="hide"><input type="checkbox" id="hide"><span>Che vị trí xuất phát trên video, lệch đi trong khoảng 1 km (tên phường vẫn hiện)</span></label></div>
  <div class="t"><h2>Các chuyến đi</h2><p class="small dim" style="margin:4px 0 12px">Mỗi chuyến tự quay về điểm xuất phát. Gõ tên nơi đến, có dấu hay không dấu đều được, hoặc mã sân bay.</p>
  <ol id="trips"></ol>
  <div class="row" style="border-top:1px solid var(--line);padding-top:14px"><button id="add">Thêm chuyến</button><button class="bare undo" hidden>Hoàn tác</button></div></div>
